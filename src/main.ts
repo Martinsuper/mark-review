@@ -11,7 +11,6 @@ import {
   ParagraphFrontMenu,
   ParagraphQuickInsertMenu,
   PreviewToolBar,
-  TableChessboard,
   TableColumnToolbar,
   TableDragBar,
   TableRowColumMenu,
@@ -45,7 +44,6 @@ Muya.use(LinkTools, {
 Muya.use(ParagraphFrontButton)
 Muya.use(ParagraphFrontMenu)
 Muya.use(ParagraphQuickInsertMenu)
-Muya.use(TableChessboard)
 Muya.use(TableColumnToolbar)
 Muya.use(TableDragBar)
 Muya.use(TableRowColumMenu)
