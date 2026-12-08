@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mark Review</title>
+  </head>
+  <body>
+    <header class="mr-toolbar">
+      <div class="mr-doc-info">
+        <span id="doc-title" class="mr-doc-title">Untitled.md</span>
+        <span id="doc-dirty" class="mr-doc-dirty" hidden>●</span>
+        <span id="review-badge" class="mr-review-badge" hidden>AI 审阅中</span>
+      </div>
+    </header>
+    <div id="editor"></div>
+    <div id="review-dock" class="mr-review-dock" hidden>
+      <div class="mr-review-dock-head">
+        <span id="review-dock-title">AI 审阅请求</span>
+      </div>
+      <div class="mr-review-dock-body">
+        <textarea
+          id="review-comment"
+          class="mr-comment-input"
+          rows="1"
+          placeholder="可选审阅批注..."
+        ></textarea>
+        <div class="mr-review-dock-actions">
+          <button id="btn-reject" class="mr-btn mr-btn-warn" type="button">
+            提出修改
+          </button>
+          <button id="btn-approve" class="mr-btn mr-btn-primary" type="button">
+            确认通过
+          </button>
+        </div>
+      </div>
+      <div class="mr-review-dock-hint">⌘ + Enter 确认通过 · 批注可为空</div>
+    </div>
+  </body>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
