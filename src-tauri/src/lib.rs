@@ -7,7 +7,8 @@ use bridge::{
 };
 use std::fs;
 use std::path::PathBuf;
-use tauri::{menu::Menu, Manager, RunEvent, State, WindowEvent};
+use tauri::menu::{AboutMetadata, Menu, PredefinedMenuItem, Submenu};
+use tauri::{Manager, RunEvent, State, WindowEvent};
 
 struct CliArgs {
     wait: bool,
@@ -50,7 +51,7 @@ fn get_initial_document(state: State<AppBridgeState>) -> Option<DocumentPayload>
 
 #[tauri::command]
 fn open_file_from_path(path: String) -> Result<DocumentPayload, String> {
-    let content = fs::read_to_string(&path).map_err(|e| format!("Failed to read {path}: {e}"))?;
+    let content = fs::read_to_string(&path).map_err(|e| format!("无法读取 {path}：{e}"))?;
     let title = PathBuf::from(&path)
         .file_name()
         .map(|n| n.to_string_lossy().to_string());
@@ -64,7 +65,7 @@ fn open_file_from_path(path: String) -> Result<DocumentPayload, String> {
 
 #[tauri::command]
 fn save_file_to_path(path: String, content: String) -> Result<(), String> {
-    fs::write(&path, content).map_err(|e| format!("Failed to write {path}: {e}"))
+    fs::write(&path, content).map_err(|e| format!("无法写入 {path}：{e}"))
 }
 
 #[tauri::command]
@@ -105,7 +106,7 @@ fn submit_review(
         },
     );
     if !resolved {
-        return Err("No pending review found for this request_id".to_string());
+        return Err("未找到该 request_id 对应的待审阅请求".to_string());
     }
 
     let mut init = state.initial_doc.lock().unwrap();
@@ -116,6 +117,114 @@ fn submit_review(
     }
 
     Ok(())
+}
+
+fn build_app_menu<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<Menu<R>> {
+    let pkg_info = app.package_info();
+    let about_metadata = AboutMetadata {
+        name: Some("Mark Review".to_string()),
+        version: Some(pkg_info.version.to_string()),
+        ..Default::default()
+    };
+
+    let edit_menu = Submenu::with_items(
+        app,
+        "编辑",
+        true,
+        &[
+            &PredefinedMenuItem::undo(app, Some("撤销"))?,
+            &PredefinedMenuItem::redo(app, Some("重做"))?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::cut(app, Some("剪切"))?,
+            &PredefinedMenuItem::copy(app, Some("复制"))?,
+            &PredefinedMenuItem::paste(app, Some("粘贴"))?,
+            &PredefinedMenuItem::select_all(app, Some("全选"))?,
+        ],
+    )?;
+
+    let window_menu = Submenu::with_items(
+        app,
+        "窗口",
+        true,
+        &[
+            &PredefinedMenuItem::minimize(app, Some("最小化"))?,
+            &PredefinedMenuItem::maximize(app, Some("缩放"))?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::close_window(app, Some("关闭窗口"))?,
+        ],
+    )?;
+
+    #[cfg(target_os = "macos")]
+    let menu = Menu::with_items(
+        app,
+        &[
+            &Submenu::with_items(
+                app,
+                "Mark Review",
+                true,
+                &[
+                    &PredefinedMenuItem::about(
+                        app,
+                        Some("关于 Mark Review"),
+                        Some(about_metadata),
+                    )?,
+                    &PredefinedMenuItem::separator(app)?,
+                    &PredefinedMenuItem::services(app, Some("服务"))?,
+                    &PredefinedMenuItem::separator(app)?,
+                    &PredefinedMenuItem::hide(app, Some("隐藏 Mark Review"))?,
+                    &PredefinedMenuItem::hide_others(app, Some("隐藏其他"))?,
+                    &PredefinedMenuItem::show_all(app, Some("显示全部"))?,
+                    &PredefinedMenuItem::separator(app)?,
+                    &PredefinedMenuItem::quit(app, Some("退出 Mark Review"))?,
+                ],
+            )?,
+            &Submenu::with_items(
+                app,
+                "文件",
+                true,
+                &[&PredefinedMenuItem::close_window(app, Some("关闭窗口"))?],
+            )?,
+            &edit_menu,
+            &Submenu::with_items(
+                app,
+                "显示",
+                true,
+                &[&PredefinedMenuItem::fullscreen(app, Some("切换全屏"))?],
+            )?,
+            &window_menu,
+        ],
+    )?;
+
+    #[cfg(not(target_os = "macos"))]
+    let menu = Menu::with_items(
+        app,
+        &[
+            &Submenu::with_items(
+                app,
+                "文件",
+                true,
+                &[
+                    &PredefinedMenuItem::close_window(app, Some("关闭窗口"))?,
+                    &PredefinedMenuItem::separator(app)?,
+                    &PredefinedMenuItem::quit(app, Some("退出"))?,
+                ],
+            )?,
+            &edit_menu,
+            &window_menu,
+            &Submenu::with_items(
+                app,
+                "帮助",
+                true,
+                &[&PredefinedMenuItem::about(
+                    app,
+                    Some("关于 Mark Review"),
+                    Some(about_metadata),
+                )?],
+            )?,
+        ],
+    )?;
+
+    Ok(menu)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -174,7 +283,7 @@ pub fn run() {
             is_fullscreen
         ])
         .setup(|app| {
-            let menu = Menu::default(app.handle())?;
+            let menu = build_app_menu(app.handle())?;
             app.set_menu(menu)?;
             if cfg!(debug_assertions) {
                 app.handle().plugin(

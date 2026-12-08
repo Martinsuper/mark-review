@@ -78,7 +78,7 @@ impl AppBridgeState {
             let _ = tx.send(ReviewResult {
                 status: "cancelled".to_string(),
                 content: String::new(),
-                comment: Some("Window closed before review was submitted.".to_string()),
+                comment: Some("审阅提交前窗口已关闭。".to_string()),
                 file_path: None,
             });
         }
@@ -150,7 +150,7 @@ fn handle_http_connection(mut stream: TcpStream, app: &AppHandle) -> std::io::Re
     }
     let parts: Vec<&str> = request_line.trim().split_whitespace().collect();
     if parts.len() < 2 {
-        return write_http_response(&mut stream, 400, "Bad Request", r#"{"error":"bad request"}"#);
+        return write_http_response(&mut stream, 400, "Bad Request", r#"{"error":"请求格式错误"}"#);
     }
     let method = parts[0];
     let path = parts[1];
@@ -183,7 +183,7 @@ fn handle_http_connection(mut stream: TcpStream, app: &AppHandle) -> std::io::Re
         let req: ReviewRequest = match serde_json::from_slice(&body_bytes) {
             Ok(r) => r,
             Err(e) => {
-                let msg = serde_json::json!({ "error": format!("invalid json: {e}") }).to_string();
+                let msg = serde_json::json!({ "error": format!("JSON 解析失败：{e}") }).to_string();
                 return write_http_response(&mut stream, 400, "Bad Request", &msg);
             }
         };
@@ -193,7 +193,7 @@ fn handle_http_connection(mut stream: TcpStream, app: &AppHandle) -> std::io::Re
             (None, Some(fp)) => match fs::read_to_string(fp) {
                 Ok(c) => c,
                 Err(e) => {
-                    let msg = serde_json::json!({ "error": format!("failed to read file {fp}: {e}") }).to_string();
+                    let msg = serde_json::json!({ "error": format!("无法读取文件 {fp}：{e}") }).to_string();
                     return write_http_response(&mut stream, 400, "Bad Request", &msg);
                 }
             },
@@ -202,7 +202,7 @@ fn handle_http_connection(mut stream: TcpStream, app: &AppHandle) -> std::io::Re
                     &mut stream,
                     400,
                     "Bad Request",
-                    r#"{"error":"either content or file_path is required"}"#,
+                    r#"{"error":"必须提供 content 或 file_path 之一"}"#,
                 );
             }
         };
@@ -250,7 +250,7 @@ fn handle_http_connection(mut stream: TcpStream, app: &AppHandle) -> std::io::Re
                         &mut stream,
                         500,
                         "Internal Server Error",
-                        r#"{"error":"review channel closed"}"#,
+                        r#"{"error":"审阅通道已关闭"}"#,
                     );
                 }
             }
@@ -259,7 +259,7 @@ fn handle_http_connection(mut stream: TcpStream, app: &AppHandle) -> std::io::Re
         }
     }
 
-    write_http_response(&mut stream, 404, "Not Found", r#"{"error":"not found"}"#)
+    write_http_response(&mut stream, 404, "Not Found", r#"{"error":"接口不存在"}"#)
 }
 
 fn write_http_response(
@@ -298,7 +298,7 @@ pub fn http_get_health(port: u16) -> bool {
 pub fn http_post_review(port: u16, body: &ReviewRequest) -> Result<(u16, String), String> {
     let addr = format!("127.0.0.1:{port}")
         .parse()
-        .map_err(|e| format!("invalid addr: {e}"))?;
+        .map_err(|e| format!("无效的地址：{e}"))?;
     let mut stream =
         TcpStream::connect_timeout(&addr, Duration::from_secs(2)).map_err(|e| e.to_string())?;
     // Review wait can be arbitrarily long when wait_for_review is true.
@@ -319,7 +319,7 @@ pub fn http_post_review(port: u16, body: &ReviewRequest) -> Result<(u16, String)
     let text = String::from_utf8_lossy(&raw);
     let (head, resp_body) = text
         .split_once("\r\n\r\n")
-        .ok_or_else(|| "invalid HTTP response from mark-review".to_string())?;
+        .ok_or_else(|| "来自 Mark Review 的 HTTP 响应无效".to_string())?;
     let status_code = head
         .lines()
         .next()

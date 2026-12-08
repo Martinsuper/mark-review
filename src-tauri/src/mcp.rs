@@ -11,13 +11,13 @@ fn ensure_gui_running() -> Result<u16, String> {
         }
     }
 
-    let exe = std::env::current_exe().map_err(|e| format!("failed to locate current_exe: {e}"))?;
+    let exe = std::env::current_exe().map_err(|e| format!("无法定位当前可执行文件：{e}"))?;
     Command::new(&exe)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|e| format!("failed to launch mark-review GUI: {e}"))?;
+        .map_err(|e| format!("无法启动 Mark Review 界面：{e}"))?;
 
     let deadline = Instant::now() + Duration::from_secs(12);
     while Instant::now() < deadline {
@@ -29,7 +29,7 @@ fn ensure_gui_running() -> Result<u16, String> {
         std::thread::sleep(Duration::from_millis(150));
     }
 
-    Err("timed out waiting for mark-review GUI to start".to_string())
+    Err("等待 Mark Review 界面启动超时".to_string())
 }
 
 fn send_json(out: &mut impl Write, val: &Value) {
@@ -52,7 +52,7 @@ fn handle_tool_call(name: &str, args: &Value) -> Result<Value, String> {
                 .unwrap_or(true);
 
             if content.is_none() && file_path.is_none() {
-                return Err("Either `content` or `file_path` must be provided.".to_string());
+                return Err("必须提供 `content` 或 `file_path` 之一。".to_string());
             }
 
             let req = ReviewRequest {
@@ -63,7 +63,7 @@ fn handle_tool_call(name: &str, args: &Value) -> Result<Value, String> {
             };
             let (status, resp_body) = http_post_review(port, &req)?;
             if status >= 400 {
-                return Err(format!("mark-review returned HTTP {status}: {resp_body}"));
+                return Err(format!("Mark Review 返回 HTTP {status}：{resp_body}"));
             }
             Ok(json!({
                 "content": [
@@ -79,7 +79,7 @@ fn handle_tool_call(name: &str, args: &Value) -> Result<Value, String> {
                 .get("file_path")
                 .and_then(|v| v.as_str())
                 .map(String::from)
-                .ok_or_else(|| "`file_path` is required.".to_string())?;
+                .ok_or_else(|| "缺少必填参数 `file_path`。".to_string())?;
             let title = args.get("title").and_then(|v| v.as_str()).map(String::from);
 
             let req = ReviewRequest {
@@ -90,7 +90,7 @@ fn handle_tool_call(name: &str, args: &Value) -> Result<Value, String> {
             };
             let (status, resp_body) = http_post_review(port, &req)?;
             if status >= 400 {
-                return Err(format!("mark-review returned HTTP {status}: {resp_body}"));
+                return Err(format!("Mark Review 返回 HTTP {status}：{resp_body}"));
             }
             Ok(json!({
                 "content": [
@@ -101,7 +101,7 @@ fn handle_tool_call(name: &str, args: &Value) -> Result<Value, String> {
                 ]
             }))
         }
-        _ => Err(format!("Unknown tool: {name}")),
+        _ => Err(format!("未知工具：{name}")),
     }
 }
 
@@ -155,25 +155,25 @@ pub fn run_mcp_server() {
                     "tools": [
                         {
                             "name": "review_markdown",
-                            "description": "Open Markdown content or a Markdown file in the Mark Review desktop app (with full math, Mermaid, and PlantUML rendering) for the user to read, edit, and approve or request changes.",
+                            "description": "在 Mark Review 桌面应用中打开 Markdown 内容或 Markdown 文件（完整支持数学公式、Mermaid 与 PlantUML 渲染），供用户阅读、编辑，并选择「确认通过」或「提出修改」。",
                             "inputSchema": {
                                 "type": "object",
                                 "properties": {
                                     "content": {
                                         "type": "string",
-                                        "description": "Markdown content to render and review. Optional if file_path is provided."
+                                        "description": "要渲染并审阅的 Markdown 内容。若已提供 file_path 则可省略。"
                                     },
                                     "file_path": {
                                         "type": "string",
-                                        "description": "Absolute path to a Markdown file to open and review."
+                                        "description": "要打开审阅的 Markdown 文件绝对路径。"
                                     },
                                     "title": {
                                         "type": "string",
-                                        "description": "Optional title displayed in the review window header."
+                                        "description": "可选，显示在审阅窗口标题栏的标题。"
                                     },
                                     "wait_for_review": {
                                         "type": "boolean",
-                                        "description": "If true (default), wait until the user clicks Approve or Request Changes and return the final Markdown and decision.",
+                                        "description": "为 true（默认）时阻塞等待用户点击「确认通过」或「提出修改」，并返回最终 Markdown 与审阅结论。",
                                         "default": true
                                     }
                                 }
@@ -181,17 +181,17 @@ pub fn run_mcp_server() {
                         },
                         {
                             "name": "open_markdown_file",
-                            "description": "Open a local Markdown file in Mark Review without waiting for a review decision.",
+                            "description": "在 Mark Review 中打开本地 Markdown 文件，不等待审阅结论。",
                             "inputSchema": {
                                 "type": "object",
                                 "properties": {
                                     "file_path": {
                                         "type": "string",
-                                        "description": "Absolute path to the Markdown file."
+                                        "description": "Markdown 文件的绝对路径。"
                                     },
                                     "title": {
                                         "type": "string",
-                                        "description": "Optional display title."
+                                        "description": "可选，显示标题。"
                                     }
                                 },
                                 "required": ["file_path"]
@@ -225,7 +225,7 @@ pub fn run_mcp_server() {
                 "id": req_id,
                 "error": {
                     "code": -32601,
-                    "message": format!("Method not found: {method}")
+                    "message": format!("未找到方法：{method}")
                 }
             }),
         };
