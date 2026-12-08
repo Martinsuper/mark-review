@@ -3,8 +3,8 @@
 
 fn main() {
     if std::env::args().any(|arg| arg == "--mcp") {
-        app_lib::mcp::run_mcp_server();
+        mark_review_lib::mcp::run_mcp_server();
         return;
     }
-    app_lib::run();
+    mark_review_lib::run();
 }
