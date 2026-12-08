@@ -1,6 +1,6 @@
 [package]
 name = "mark-review"
-version = "0.1.1"
+version = "0.2.0"
 description = "Human-in-the-loop Markdown review desktop app for AI agents"
 authors = ["Martinsuper"]
 license = "MIT"
