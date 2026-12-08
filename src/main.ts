@@ -17,7 +17,8 @@ import {
 } from '@muyajs/core'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
-import { save } from '@tauri-apps/plugin-dialog'
+import { open, save } from '@tauri-apps/plugin-dialog'
+import '@muyajs/core/lib/core.css'
 import './style.css'
 
 interface DocumentPayload {
@@ -59,6 +60,9 @@ const reviewDockTitleEl = document.querySelector('#review-dock-title') as HTMLEl
 const reviewCommentEl = document.querySelector('#review-comment') as HTMLTextAreaElement
 const btnApprove = document.querySelector('#btn-approve') as HTMLButtonElement
 const btnReject = document.querySelector('#btn-reject') as HTMLButtonElement
+const btnOpen = document.querySelector('#btn-open') as HTMLButtonElement
+const btnSave = document.querySelector('#btn-save') as HTMLButtonElement
+const btnFullscreen = document.querySelector('#btn-fullscreen') as HTMLButtonElement
 
 let currentFilePath: string | null = null
 let currentRequestId: string | null = null
@@ -71,10 +75,13 @@ const muya = new Muya(container, {
   frontMatter: true,
   footnote: true,
   superSubScript: true,
-  texMathGfm: true,
+  math: true,
+  isGitlabCompatibilityEnabled: true,
   codeBlockLineNumbers: true,
 })
 muya.init()
+// 暴露实例便于自动化测试与调试
+;(window as any).__muya = muya
 
 function autosizeComment() {
   reviewCommentEl.style.height = 'auto'
@@ -129,6 +136,38 @@ muya.on('json-change', () => {
   }
 })
 
+async function handleOpenFile() {
+  if (!isTauri) return
+  const picked = await open({
+    multiple: false,
+    directory: false,
+    filters: [{ name: 'Markdown', extensions: ['md', 'markdown', 'mdx', 'txt'] }],
+  })
+  if (typeof picked !== 'string') return
+  const doc = await invoke<DocumentPayload>('open_file_from_path', { path: picked })
+  loadDocument(doc)
+}
+
+function updateFullscreenButton(fullscreen: boolean) {
+  btnFullscreen.classList.toggle('is-fullscreen', fullscreen)
+  btnFullscreen.classList.toggle('is-active', fullscreen)
+}
+
+async function handleToggleFullscreen() {
+  if (isTauri) {
+    const next = await invoke<boolean>('toggle_fullscreen')
+    updateFullscreenButton(next)
+    return
+  }
+  if (!document.fullscreenElement) {
+    await document.documentElement.requestFullscreen()
+    updateFullscreenButton(true)
+  } else {
+    await document.exitFullscreen()
+    updateFullscreenButton(false)
+  }
+}
+
 async function handleSaveFile() {
   if (!isTauri) return
   let targetPath = currentFilePath
@@ -169,6 +208,18 @@ async function handleReviewSubmit(status: 'approved' | 'changes_requested') {
   updateToolbarUI()
 }
 
+btnOpen.addEventListener('click', () => {
+  void handleOpenFile()
+})
+
+btnSave.addEventListener('click', () => {
+  void handleSaveFile()
+})
+
+btnFullscreen.addEventListener('click', () => {
+  void handleToggleFullscreen()
+})
+
 btnApprove.addEventListener('click', () => {
   void handleReviewSubmit('approved')
 })
@@ -190,6 +241,9 @@ window.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
     e.preventDefault()
     void handleSaveFile()
+  } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'o') {
+    e.preventDefault()
+    void handleOpenFile()
   }
 })
 
@@ -198,6 +252,10 @@ if (isTauri) {
     if (doc) {
       loadDocument(doc)
     }
+  })
+
+  void invoke<boolean>('is_fullscreen').then((fullscreen) => {
+    updateFullscreenButton(fullscreen)
   })
 
   void listen<DocumentPayload>('open-document', (event) => {

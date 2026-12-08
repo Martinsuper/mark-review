@@ -1,6 +1,8 @@
-# Mark Review
-
 <div align="center">
+
+<img src="public/logo.png" width="96" height="96" alt="Mark Review Logo" />
+
+# Mark Review
 
 **AI 时代的 Markdown 人机协作审阅工具** · AI Agent 写稿，人类一键审阅
 

@@ -45,6 +45,88 @@ body {
   flex: 1;
 }
 
+.mr-app-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.14));
+}
+
+.mr-doc-divider {
+  width: 1px;
+  height: 14px;
+  background-color: #e2e4e8;
+  flex-shrink: 0;
+}
+
+.mr-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.mr-icon-sm {
+  width: 14px;
+  height: 14px;
+}
+
+.mr-icon-xs {
+  width: 12px;
+  height: 12px;
+}
+
+.mr-doc-icon {
+  color: #8c939d;
+}
+
+.mr-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.mr-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background-color: transparent;
+  color: #606266;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.mr-icon-btn:hover {
+  background-color: #eceef2;
+  color: #1f2937;
+}
+
+.mr-icon-btn:active {
+  background-color: #e2e5ea;
+}
+
+.mr-icon-btn.is-active {
+  color: #188c55;
+  background-color: rgba(33, 181, 111, 0.1);
+}
+
+#btn-fullscreen .mr-icon-compress {
+  display: none;
+}
+
+#btn-fullscreen.is-fullscreen .mr-icon-expand {
+  display: none;
+}
+
+#btn-fullscreen.is-fullscreen .mr-icon-compress {
+  display: block;
+}
+
 .mr-doc-title {
   font-weight: 600;
   color: #333;
@@ -60,6 +142,9 @@ body {
 }
 
 .mr-review-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 2px 8px;
   border-radius: 999px;
   background-color: rgba(33, 181, 111, 0.12);
@@ -199,6 +284,10 @@ body.review-mode #editor {
 }
 
 .mr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   box-sizing: border-box;
   height: 28px;
   padding: 0 10px;
@@ -253,4 +342,16 @@ body.review-mode #editor {
 
 #editor > .mu-container {
   min-height: calc(100vh - 68px);
+}
+
+/*
+ * muya 默认在图表/公式块被激活（展开代码编辑）时，将下方渲染预览
+ * 设为绝对定位悬浮在文档内容之上，会遮住后面的段落。这里改为普通
+ * 文档流布局，让预览跟随代码块正常占位，不再覆盖文档后续内容。
+ */
+#editor figure.mu-active.mu-diagram-block > div.mu-diagram-preview,
+#editor figure.mu-active.mu-math-block > div.mu-math-preview {
+  position: static;
+  transform: none;
+  margin-top: 12px;
 }
